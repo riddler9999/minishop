@@ -28,7 +28,7 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Lint and type-check
         run: npm run lint
@@ -56,7 +56,7 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Verify migration and release contracts
         run: node --import ./tests/register-source-resolver.mjs --experimental-strip-types --test tests/release-safety.test.ts tests/api-runtime-imports.test.ts tests/api-version.test.ts
