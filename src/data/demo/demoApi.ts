@@ -161,14 +161,14 @@ export const api = {
     await delay(400);
     const b = body as {
       customer: {name: string; phone: string; street: string; region: string; township: string};
-      items: {id: string; qty: number}[];
+      items: {id?: string; productId?: string; variantId?: string | null; qty: number}[];
       paymentMethod: 'cod' | 'kpay' | 'wave';
       shippingFee: number;
     };
 
     const catalog = resolvedProducts();
     const lines = b.items.map((it) => {
-      const p = catalog.find((x) => x.id === it.id);
+      const p = catalog.find((x) => x.id === (it.productId ?? it.id));
       if (!p) throw new Error('ပစ္စည်း ရှာမတွေ့ပါ');
       if (!p.inStock || p.stock < it.qty) throw new Error(`${p.name} လက်ကျန်မလုံလောက်ပါ။`);
       if (!Number.isInteger(it.qty) || it.qty < 1) throw new Error('ပစ္စည်းအရေအတွက် မမှန်ပါ။');
