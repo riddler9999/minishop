@@ -10,9 +10,14 @@
             "type": "oauth",
             "authorizationUrl": "https://fsxdnmnycizjkgstokze.supabase.co/auth/v1/oauth/authorize",
             "tokenUrl": "https://fsxdnmnycizjkgstokze.supabase.co/auth/v1/oauth/token",
-            "registrationUrl": "https://fsxdnmnycizjkgstokze.supabase.co/auth/v1/oauth/clients/register",
-            "client": {"mode": "dcr"},
-            "baseScopes": ["openid"]
+            "client": {
+              "mode": "provided",
+              "clientId": "1ded929a-dbd2-45bf-865e-d5bdb7aa3fbe",
+              "tokenEndpointAuthMethod": "none"
+            },
+            "baseScopes": [
+              "openid"
+            ]
           }
         }
       }
