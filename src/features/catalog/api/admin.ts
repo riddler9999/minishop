@@ -3,6 +3,7 @@
 // (RLS enforces the same boundary server-side). Composed into `adminApi`.
 
 import {requireSupabase} from '@/core/supabase/client';
+import {loadProductVariantRows} from '@/core/supabase/productVariantReads';
 import {mapDbError} from '@/domain/dbError';
 import type {TablesInsert, TablesUpdate} from '@/core/supabase/database.types';
 import type {Product, ProductCreateInput, ProductPatch} from '@/domain/product';
@@ -47,21 +48,9 @@ async function listProductPage(opts:{limit?:number;cursor?:string|null}) {
   const rows=data??[];
   const visible=rows.slice(0,limit);
   const ids = visible.map((row) => row.id);
-  const variantResult = ids.length
-    ? await (sb as any).from('product_variants')
-      .select('id,product_id,sku,name,size,color,price,promo_price,stock,status')
-      .eq('shop_id', shopId).in('product_id', ids)
-      .order('created_at', {ascending: true})
-    : {data: [], error: null};
-  if (variantResult.error) throw new Error(mapDbError(variantResult.error.message));
-  const variantsByProduct = new Map<string, Product['variants']>();
-  for (const variantRow of variantResult.data ?? []) {
-    const current = variantsByProduct.get(variantRow.product_id) ?? [];
-    current.push(mapVariantRow(variantRow));
-    variantsByProduct.set(variantRow.product_id, current);
-  }
+  const variantsByProduct = await loadProductVariantRows(sb, shopId, ids, 'seller');
   return {
-    products:visible.map((row) => mapProduct({...row, variants: variantsByProduct.get(row.id) ?? []})),
+    products:visible.map((row) => mapProduct({...row, variants: (variantsByProduct.get(row.id) ?? []).map(mapVariantRow)})),
     page:{
       limit,
       total:count??visible.length,

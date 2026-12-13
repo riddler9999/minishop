@@ -1,14 +1,22 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 import type {SellerContext} from './contracts.js';
 import {McpError} from './errors.js';
+import {loadProductVariantRows, mapVariantRow, type VariantRow} from '../../src/core/supabase/productVariantReads.js';
 import {decodeCursor,encodeCursor,normalizePageSize,validateDateRange} from './pagination.js';
 
 function asOf(){return new Date().toISOString();}
 const ANALYTICS_PAGE_SIZE=500;
-function mapProduct(row:any){return {id:row.id,itemCode:row.item_code,name:row.name,description:row.description,category:row.category,color:row.color,size:row.size,price:row.price,promoPrice:row.promo_price,isPromotion:row.is_promotion,stock:row.stock,status:row.status,images:row.images,arrivalDate:row.arrival_date,createdAt:row.created_at};}
+function mapProduct(row:any, variants: VariantRow[]){return {variants:variants.map(mapVariantRow),id:row.id,itemCode:row.item_code,name:row.name,description:row.description,category:row.category,color:row.color,size:row.size,price:row.price,promoPrice:row.promo_price,isPromotion:row.is_promotion,stock:row.stock,status:row.status,images:row.images,arrivalDate:row.arrival_date,createdAt:row.created_at};}
 function mapOrder(row:any){return {id:row.id,orderNo:row.order_no,status:row.status,createdAt:row.created_at,updatedAt:row.updated_at,itemTotal:row.item_total,deliveryFee:row.delivery_fee,grandTotal:row.grand_total,paymentMethod:row.payment_method,customerName:row.customer_name,customerPhone:row.customer_phone,region:row.region,township:row.township};}
 
 export function createBusinessReadService(client: SupabaseClient,context: SellerContext){
+  async function productVariants(rows: {id: string}[]) {
+    try {
+      return await loadProductVariantRows(client, context.shopId, rows.map(row => row.id), 'seller');
+    } catch {
+      throw new McpError('INTERNAL_ERROR',500,'Product variants read failed.');
+    }
+  }
   return {
     async listProducts(input:{limit?:number;cursor?:string;category?:string}){
       const limit=normalizePageSize(input.limit);
@@ -19,12 +27,15 @@ export function createBusinessReadService(client: SupabaseClient,context: Seller
       if(error) throw new McpError('INTERNAL_ERROR',500,'Product read failed.');
       const rows=(data||[]).slice(0,limit);
       const tail=rows.at(-1);
-      return {products:rows.map(mapProduct),nextCursor:(data||[]).length>limit&&tail?encodeCursor({createdAt:tail.created_at,id:tail.id}):null,asOf:asOf()};
+      const variants=await productVariants(rows);
+      return {products:rows.map((row:any)=>mapProduct(row,variants.get(row.id)??[])),nextCursor:(data||[]).length>limit&&tail?encodeCursor({createdAt:tail.created_at,id:tail.id}):null,asOf:asOf()};
     },
     async getProduct(input:{id:string}){
       const {data,error}=await client.from('products').select('id,item_code,name,description,category,color,size,price,promo_price,is_promotion,stock,status,images,arrival_date,created_at').eq('shop_id',context.shopId).eq('id',input.id).maybeSingle();
-      if(error||!data) throw new McpError('RESOURCE_NOT_FOUND',404,'Product not found.');
-      return {product:mapProduct(data),asOf:asOf()};
+      if(error) throw new McpError('INTERNAL_ERROR',500,'Product read failed.');
+      if(!data) throw new McpError('RESOURCE_NOT_FOUND',404,'Product not found.');
+      const variants=await productVariants([data]);
+      return {product:mapProduct(data,variants.get(data.id)??[]),asOf:asOf()};
     },
     async listOrders(input:{limit?:number;cursor?:string}){
       const limit=normalizePageSize(input.limit);

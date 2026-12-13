@@ -9,19 +9,7 @@ export type ProductRow = {
   variants?: ProductVariant[];
 };
 
-export function mapVariantRow(row: any): ProductVariant {
-  return {
-    id: String(row.id),
-    name: String(row.name),
-    sku: row.sku ?? null,
-    color: row.color ?? null,
-    size: row.size ?? null,
-    price: row.price == null ? null : Number(row.price),
-    promoPrice: row.promo_price == null ? null : Number(row.promo_price),
-    stock: Number(row.stock),
-    status: row.status === 'hidden' ? 'hidden' : 'active',
-  };
-}
+export {mapVariantRow} from '@/core/supabase/productVariantReads';
 
 export function firstPartyMediaUrl(url: string | null): string | null {
   if (!url) return null;
@@ -33,7 +21,7 @@ export function mapProduct(row: ProductRow): Product {
   const images = (row.images ?? []).map((url) => firstPartyMediaUrl(url) ?? url);
   const finalVariants = row.variants ?? [];
   const calculatedStock = finalVariants.length > 0
-    ? finalVariants.reduce((sum, v) => sum + Math.max(0, v.stock), 0)
+    ? finalVariants.reduce((sum, v) => sum + (v.status === 'hidden' ? 0 : Math.max(0, v.stock)), 0)
     : row.stock;
 
   return {
