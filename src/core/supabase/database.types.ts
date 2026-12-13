@@ -14,6 +14,87 @@ export type Database = {
   }
   public: {
     Tables: {
+      product_variants: {
+        Row: {
+          color: string | null
+          created_at: string
+          id: string
+          legacy_key: string | null
+          name: string
+          price: number | null
+          product_id: string
+          promo_price: number | null
+          shop_id: string
+          size: string | null
+          sku: string | null
+          status: string
+          stock: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string | null
+          created_at?: string
+          id?: string
+          legacy_key?: string | null
+          name: string
+          price?: number | null
+          product_id: string
+          promo_price?: number | null
+          shop_id: string
+          size?: string | null
+          sku?: string | null
+          status?: string
+          stock?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          id?: string
+          legacy_key?: string | null
+          name?: string
+          price?: number | null
+          product_id?: string
+          promo_price?: number | null
+          shop_id?: string
+          size?: string | null
+          sku?: string | null
+          status?: string
+          stock?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_public_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_variants_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_public_shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_variants_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       entitlement_ledger: {
         Row: {
           created_at: string
@@ -109,7 +190,11 @@ export type Database = {
           product_id: string | null
           qty: number
           unit_price: number
+          variant_id: string | null
+          variant_name: string | null
+          variant_sku: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           name: string
@@ -117,6 +202,9 @@ export type Database = {
           product_id?: string | null
           qty: number
           unit_price: number
+          variant_id?: string | null
+          variant_name?: string | null
+          variant_sku?: string | null
         }
         Update: {
           id?: string
@@ -125,6 +213,9 @@ export type Database = {
           product_id?: string | null
           qty?: number
           unit_price?: number
+          variant_id?: string | null
+          variant_name?: string | null
+          variant_sku?: string | null
         }
         Relationships: [
           {
@@ -132,6 +223,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_public_products"
             referencedColumns: ["id"]
           },
           {
@@ -716,6 +814,176 @@ export type Database = {
       }
     }
     Views: {
+      buyer_public_products: {
+        Row: {
+          arrival_date: string | null
+          category: string | null
+          color: string | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          images: string[] | null
+          is_promotion: boolean | null
+          name: string | null
+          price: number | null
+          promo_price: number | null
+          shop_id: string | null
+          size: string | null
+          status: string | null
+          stock: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "products_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_public_shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buyer_public_product_variants: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          id: string | null
+          name: string | null
+          price: number | null
+          product_id: string | null
+          promo_price: number | null
+          shop_id: string | null
+          size: string | null
+          sku: string | null
+          status: string | null
+          stock: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_public_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_variants_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_public_shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_variants_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buyer_public_shops: {
+        Row: {
+          default_delivery_fee: number | null
+          delivery_service: string | null
+          id: string | null
+          logo_url: string | null
+          name: string | null
+          origin_region: string | null
+          origin_township: string | null
+          slug: string | null
+          theme: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          default_delivery_fee?: number | null
+          delivery_service?: string | null
+          id?: string | null
+          logo_url?: string | null
+          name?: string | null
+          origin_region?: string | null
+          origin_township?: string | null
+          slug?: string | null
+          theme?: Json | null
+        }
+        Update: {
+          default_delivery_fee?: number | null
+          delivery_service?: string | null
+          id?: string | null
+          logo_url?: string | null
+          name?: string | null
+          origin_region?: string | null
+          origin_township?: string | null
+          slug?: string | null
+          theme?: Json | null
+        }
+        Relationships: []
+      }
+      buyer_public_payment_accounts: {
+        Row: {
+          account_name: string | null
+          phone: string | null
+          provider: string | null
+          shop_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "payment_accounts_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_public_shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_accounts_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buyer_public_shipping_zones: {
+        Row: {
+          fee: number | null
+          region: string | null
+          shop_id: string | null
+          township: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "shipping_zones_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_public_shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shipping_zones_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shop_monthly_usage: {
         Row: {
           billable_orders: number | null
@@ -734,6 +1002,102 @@ export type Database = {
       }
     }
     Functions: {
+      quote_order: {
+        Args: {
+          p_items: Json
+          p_region: string
+          p_shop_slug: string
+          p_township: string
+        }
+        Returns: Json
+      }
+      save_product_with_variants: {
+        Args: { p_product: Json; p_product_id: string; p_variants?: Json }
+        Returns: Json
+      }
+      replace_product_variants: {
+        Args: { p_product_id: string; p_variants: Json }
+        Returns: {
+          color: string | null
+          created_at: string
+          id: string
+          legacy_key: string | null
+          name: string
+          price: number | null
+          product_id: string
+          promo_price: number | null
+          shop_id: string
+          size: string | null
+          sku: string | null
+          status: string
+          stock: number
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "product_variants"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      mcp_create_shop: {
+        Args: {
+          p_delivery_fee: number
+          p_delivery_service: string
+          p_name: string
+          p_phone: string
+          p_region: string
+          p_request_id: string
+          p_slug: string
+          p_township: string
+        }
+        Returns: Json
+      }
+      mcp_create_product_draft: {
+        Args: {
+          p_category: string
+          p_description: string
+          p_id: string
+          p_item_code: string
+          p_name: string
+          p_price: number
+          p_request_id: string
+          p_shop_id: string
+          p_stock: number
+        }
+        Returns: Json
+      }
+      mcp_set_product_visibility: {
+        Args: {
+          p_id: string
+          p_request_id: string
+          p_shop_id: string
+          p_status: string
+        }
+        Returns: Json
+      }
+      mcp_update_order_status: {
+        Args: {
+          p_expected_updated_at: string
+          p_order_no: string
+          p_request_id: string
+          p_shop_id: string
+          p_status: string
+          p_verified_payment: boolean
+        }
+        Returns: Json
+      }
+      mcp_attach_product_photo: {
+        Args: {
+          p_fingerprint: string
+          p_id: string
+          p_request_id: string
+          p_shop_id: string
+          p_url: string
+        }
+        Returns: Json
+      }
+      minishop_chatgpt_token_hook: { Args: { event: Json }; Returns: Json }
       activate_plan_from_verified_payment: {
         Args: {
           p_amount: number
@@ -803,6 +1167,20 @@ export type Database = {
           p_customer_name: string
           p_customer_phone: string
           p_idempotency_key?: string
+          p_items: Json
+          p_payment_method: string
+          p_payment_ref_tail: string
+          p_region: string
+          p_shop_slug: string
+          p_street: string
+          p_township: string
+        }
+        | {
+          p_customer_name: string
+          p_customer_phone: string
+          p_idempotency_key: string
+          p_expected_item_total: number
+          p_expected_delivery_fee: number
           p_items: Json
           p_payment_method: string
           p_payment_ref_tail: string
