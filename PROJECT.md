@@ -864,3 +864,7 @@ The ChatGPT endpoint reuses the MiniShop seller identity and database, existing 
 ### D67 — AI-native freeform storefront authoring (2026-12-13)
 
 Issue #196 replaces preset and section authoring in the ChatGPT seller endpoint with generic nested element trees, responsive scoped CSS, live catalog bindings and a trusted commerce slot. `freeform.version` is independent of the legacy v1 database envelope, preserving owner-scoped draft/publish/rollback RPCs and existing shops. The ChatGPT preview and public React renderer compile the same validated tree. Legacy storefront and web editor remain for backward compatibility. No production migration or deployment is authorized by this change. Hosted integration, browser verification, variant/checkout parity and legacy editor compatibility require acceptance before release. CI is not run per owner instruction.
+
+### MiniShop seller release integration (2026-12-13)
+
+Freeform preview now binds interactive navigation to the displayed draft revision and supports real category selection and bounded, reduced-motion-aware entrance animation. Hosted variant/media migrations occupy local 0039–0042; reserve PR #194’s 0043 and place new seller OAuth migrations at 0044–0045. Preview acceptance must use an isolated backend before Production migration or deployment.

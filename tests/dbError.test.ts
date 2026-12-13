@@ -23,7 +23,7 @@ const SUPERSEDED_OCCURRENCES = new Set([
 
 // Every `<file>:<code>` occurrence of `raise exception '<code>'` across ALL
 // migration files (the `:%`/`:v_id` format suffix on the stock codes is
-// naturally excluded by the pattern). Scanning the whole directory — not just
+// naturally excluded by the pattern; plain-text migration assertions are not UI error codes). Scanning the whole directory — not just
 // 0007 — is what makes this a real guard: a future migration raising a new
 // typed code trips it too. Keyed by file so a superseded occurrence (a code a
 // later CREATE OR REPLACE dropped, still present in the older file's text) can
@@ -33,7 +33,7 @@ async function occurrencesRaisedByMigrations(): Promise<Set<string>> {
   const occurrences = new Set<string>();
   for (const name of names) {
     const sql = await readFile(new URL(name, migrationsDir), 'utf8');
-    for (const m of sql.matchAll(/raise\s+exception\s+'([a-z_]+)/gi)) {
+    for (const m of sql.matchAll(/raise\s+exception\s+'([a-z_][a-z0-9_]*)(?=[:'])/gi)) {
       occurrences.add(`${name}:${m[1]}`);
     }
   }

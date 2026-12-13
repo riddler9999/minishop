@@ -13,13 +13,18 @@ function filesUnder(root: string): string[] {
   return out;
 }
 
-test('migration files have unique contiguous numeric prefixes in application order', () => {
+test('migration files have unique contiguous numeric prefixes except reserved checkout slot in application order', () => {
   const files = fs.readdirSync('supabase/migrations').filter((name) => name.endsWith('.sql')).sort();
   const prefixes = files.map((name) => Number(name.slice(0, 4)));
   assert.equal(new Set(prefixes).size, prefixes.length, 'duplicate migration prefix');
-  prefixes.forEach((prefix, index) => {
-    assert.equal(prefix, index + 1, `expected migration ${String(index + 1).padStart(4, '0')}`);
-  });
+  // PR #194 owns 0043. Keep it reserved without releasing its pending checkout changes here.
+  const reserved = 43;
+  const expected = Array.from({length: prefixes.at(-1) ?? 0}, (_, index) => index + 1)
+    .filter((prefix) => prefix !== reserved || prefixes.includes(reserved));
+  assert.deepEqual(prefixes, expected);
+  if (prefixes.includes(reserved)) {
+    assert.equal(files.find((name) => name.startsWith('0043_')), '0043_idempotent_checkout_post_lock_recheck.sql');
+  }
 });
 
 test('browser source never references a service-role credential', () => {

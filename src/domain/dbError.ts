@@ -97,10 +97,28 @@ export type DbErrorCode =
   | 'minishop_mcp_conflict'
   | 'minishop_mcp_not_found'
   | 'minishop_mcp_invalid_photo'
-  | 'minishop_mcp_photo_limit';
+  | 'minishop_mcp_photo_limit'
+  | 'variant_identity_immutable'
+  | 'invalid_product'
+  | 'invalid_product_images'
+  | 'invalid_variant'
+  | 'invalid_variants'
+  | 'product_not_found'
+  | 'idempotency_key_conflict'
+  | 'variant_required'
+  | 'variant_unavailable';
 
 // Burmese, user-facing. Keep these buyer/seller-readable, not diagnostic.
 export const DB_ERROR_MESSAGES: Record<DbErrorCode, string> = {
+  variant_identity_immutable: 'ပစ္စည်းအမျိုးအစားရဲ့ မူလချိတ်ဆက်မှုကို ပြောင်း၍မရပါ။',
+  invalid_product: 'ပစ္စည်းအချက်အလက် မမှန်ပါ။ ပြန်စစ်ပါ။',
+  invalid_product_images: 'ပစ္စည်းပုံများ မမှန်ပါ။ ပြန်ရွေးပေးပါ။',
+  invalid_variant: 'ပစ္စည်းအမျိုးအစား အချက်အလက် မမှန်ပါ။',
+  invalid_variants: 'ပစ္စည်းအမျိုးအစားစာရင်း မမှန်ပါ။',
+  product_not_found: 'ဒီပစ္စည်းကို ရှာမတွေ့ပါ။',
+  idempotency_key_conflict: 'ဒီအော်ဒါတောင်းဆိုချက်ကို မတူတဲ့အချက်အလက်နဲ့ ပြန်သုံးလို့မရပါ။',
+  variant_required: 'ဝယ်မယ့် ပစ္စည်းအမျိုးအစားကို အရင်ရွေးပါ။',
+  variant_unavailable: 'ရွေးထားတဲ့ ပစ္စည်းအမျိုးအစား မရနိုင်တော့ပါ။',
   rate_limit_exceeded: 'တောင်းဆိုမှုများလွန်းနေပါတယ်။ ခဏနားပြီး ပြန်ကြိုးစားပါ။',
   plan_is_platform_managed: 'Plan ပြောင်းရန် Platform Admin ကိုဆက်သွယ်ပါ။',
   owner_is_platform_managed: 'ဆိုင်ပိုင်ရှင် အချက်အလက်ကို ပြောင်းလဲ၍မရပါ — Platform Admin ကိုဆက်သွယ်ပါ။',

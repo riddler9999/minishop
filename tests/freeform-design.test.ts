@@ -17,3 +17,27 @@ test('hidden products and external image URLs do not enter rendered catalog',()=
  const d=validateFreeform(design);const html=previewHtml(compileFreeform(d,'home',{...context,products:[{...product,status:'hidden'},{...product,id:'p2',images:['https://evil.test/p.png']}]}));
  assert.doesNotMatch(html,/evil\.test|products\/p1/);assert.match(html,/products\/p2/);
 });
+test('preview navigation recognizes category and product links without leaving its sandbox',async()=>{
+ const {resolveFreeformPreviewLink}=await import('../src/domain/storeDesign/freeform.ts');
+ assert.deepEqual(resolveFreeformPreviewLink('/s/demo','/s/demo/products?category=Tea%20%26%20Coffee'),{page:'collection',category:'Tea & Coffee'});
+ assert.deepEqual(resolveFreeformPreviewLink('/s/demo','/s/demo/products/a123'),{page:'product',productId:'a123'});
+ assert.deepEqual(resolveFreeformPreviewLink('/s/demo','/s/demo'),{page:'home'});
+ for(const href of ['/s/demos/products','https://other.example/s/demo/products','/s/demo/products/%ZZ','/s/demo/products/a/b','/s/demo/cart']) assert.equal(resolveFreeformPreviewLink('/s/demo',href),null);
+});
+test('preview keeps the current draft revision during interactive reads',async()=>{
+ const {previewFreeformInput,assertPreviewRevision}=await import('../api/_mcp/freeform-design.ts');
+ assert.equal(previewFreeformInput.parse({category:'Tea',expectedRevision:3}).category,'Tea');
+ assert.doesNotThrow(()=>assertPreviewRevision(3,3));
+ assert.throws(()=>assertPreviewRevision(4,3),/Design revision changed/);
+ assert.throws(()=>previewFreeformInput.parse({category:'Tea',productId:'f56f054d-b679-4e05-b67a-bd27f6dd31f2'}));
+});
+test('designs can author bounded entrance motion and respect reduced-motion preferences',()=>{
+ const designWithMotion=validateFreeform({...design,pages:{...design.pages,home:{...design.pages.home,entrance:{x:18,y:-12,scale:0.92,opacity:0,duration:500,delay:100}}}});
+ const {css}=compileFreeform(designWithMotion,'home',context);
+ assert.match(css,/@keyframes msf-enter-1\{from\{opacity:0;transform:translate\(18px,-12px\) scale\(0.92\)\}\}/);
+ assert.match(css,/animation:msf-enter-1 500ms ease-out 100ms both/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ for(const entrance of [{duration:500,scale:-1},{duration:'5; color:red'},{duration:90000},{duration:500,x:Infinity},{duration:500,script:'alert(1)'}]){
+   assert.throws(()=>validateFreeform({...design,pages:{...design.pages,home:{...design.pages.home,entrance}}}));
+ }
+});

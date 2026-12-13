@@ -4,12 +4,32 @@ export const FREEFORM_WIDGET = String.raw`<!doctype html><html lang="my"><meta c
 <script>
 const canvas=document.getElementById('canvas'),shadow=canvas.attachShadow({mode:'open'}),status=document.getElementById('status');
 let preview=null,page='home',revision=0,seq=0,pending=null;
-function show(){if(!preview)return;shadow.innerHTML=preview.pages[page]||'';document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===page)));status.textContent='Draft revision '+revision+' · '+page;}
+function show(){if(!preview)return;shadow.innerHTML=preview.pages[page]||'';document.querySelectorAll('[data-page]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===page)));status.textContent='Draft revision '+revision+' · '+page+(page==='collection'&&preview.category?' · '+preview.category:'');}
 function accept(result){if(!result||result.isError){status.textContent='Preview unavailable. Ask ChatGPT to reload the draft.';return;}const d=result.structuredContent;if(d?.preview?.pages){preview=d.preview;revision=d.draftRevision;show();}}
-document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{page=b.dataset.page;show();}));
+function navigate(next,args={}){
+  if(!preview)return;
+  page=next; pending=null;
+  if((args.productId&&args.productId!==preview.productId)||(next==='collection'&&(args.category||null)!==preview.category)){
+    pending='preview-'+(++seq);
+    status.textContent='Loading preview…';
+    window.parent.postMessage({jsonrpc:'2.0',id:pending,method:'tools/call',params:{name:'preview_store_design',arguments:{...args,expectedRevision:revision}}},'*');
+  }else show();
+}
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
 document.getElementById('mobile').addEventListener('click',()=>{canvas.classList.add('mobile');document.getElementById('mobile').setAttribute('aria-pressed','true');document.getElementById('desktop').setAttribute('aria-pressed','false');});
 document.getElementById('desktop').addEventListener('click',()=>{canvas.classList.remove('mobile');document.getElementById('mobile').setAttribute('aria-pressed','false');document.getElementById('desktop').setAttribute('aria-pressed','true');});
-shadow.addEventListener('click',event=>{const a=event.target.closest?.('a');if(!a)return;event.preventDefault();if(!preview)return;const href=a.getAttribute('href');if(href===preview.basePath){page='home';show();}else if(href?.startsWith(preview.basePath+'/products/')){const id=decodeURIComponent(href.split('/').pop());page='product';if(id===preview.productId){show();return;}pending='preview-'+(++seq);status.textContent='Loading product…';window.parent.postMessage({jsonrpc:'2.0',id:pending,method:'tools/call',params:{name:'preview_store_design',arguments:{productId:id}}},'*');}else if(href===preview.basePath+'/products'){page='collection';show();}else{status.textContent='This link works on the published storefront.';}});
-window.addEventListener('message',event=>{if(event.source!==window.parent||event.data?.jsonrpc!=='2.0')return;const msg=event.data;if(msg.id==='init'&&msg.result){window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized'},'*');new ResizeObserver(()=>window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{height:document.body.scrollHeight}},'*')).observe(document.body);}if(msg.method==='ui/notifications/tool-result')accept(msg.params);if(pending&&msg.id===pending){pending=null;if(msg.error)status.textContent='Product preview unavailable.';else accept(msg.result);}});
+shadow.addEventListener('click',event=>{
+  const a=event.target.closest?.('a');if(!a)return;event.preventDefault();
+  const {previewPage,previewProduct,previewCategory}=a.dataset;
+  if(!previewPage){status.textContent='This link works on the published storefront.';return;}
+  navigate(previewPage,{...(previewProduct?{productId:previewProduct}:{}),...(previewCategory?{category:previewCategory}:{})});
+});
+window.addEventListener('message',event=>{
+  if(event.source!==window.parent||event.data?.jsonrpc!=='2.0')return;
+  const msg=event.data;
+  if(msg.id==='init'&&msg.result){window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized'},'*');new ResizeObserver(()=>window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/size-changed',params:{height:document.body.scrollHeight}},'*')).observe(document.body);}
+  if(msg.method==='ui/notifications/tool-result'){if(!preview)accept(msg.params);return;}
+  if(pending&&msg.id===pending){pending=null;if(msg.error)status.textContent='Preview unavailable. Ask ChatGPT to reload the draft.';else accept(msg.result);}
+});
 window.parent.postMessage({jsonrpc:'2.0',id:'init',method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'MiniShop design preview',version:'0.1.0'},appCapabilities:{}}},'*');
 </script></html>`;
