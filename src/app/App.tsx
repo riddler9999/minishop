@@ -7,6 +7,7 @@ import {RouteScopedCartProvider} from '@/features/cart/state';
 import RequireAdmin from '@/app/routes/RequireAdmin';
 
 const AdminLogin = lazy(() => import('@/features/auth/pages/Login'));
+const OAuthConsent = lazy(() => import('@/features/auth/pages/OAuthConsent'));
 const Onboarding = lazy(() => import('@/features/auth/pages/Onboarding'));
 const Subscribe = lazy(() => import('@/features/billing/pages/Subscribe'));
 const Billing = lazy(() => import('@/features/billing/pages/Billing'));
@@ -60,6 +61,7 @@ export default function App() {
           <Route path="/furniture-demo/*" element={<FurnitureDemo />} />
           <Route path="/mobile-store-demo/*" element={<MobileDemo />} />
           <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/oauth/consent" element={<OAuthConsent />} />
           <Route path="/superadmin" element={<SuperAdminDashboard />} />
           <Route path="/admin/subscribe" element={<Subscribe />} />
           <Route path="/admin/onboarding" element={<Onboarding />} />
