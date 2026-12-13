@@ -6,6 +6,7 @@ import {
   normalizeStoreDesign,
   supportsTemplate,
   validatePublishableStoreDesign,
+  type GlobalThemeSettings,
   type SectionSettingsByType,
   type StoreDesignDocument,
   type StoreSection,
@@ -118,6 +119,24 @@ export function createStoreDesignMcpService(adapter: StoreDesignLifecyclePort) {
         throw new McpError('INVALID_SECTION', 422, 'Unsupported Store Design theme.');
       }
       return saveMutation((document) => createThemeDraft(document, input.themeId));
+    },
+
+    async updateStoreStyle(input: {
+      accentColor?: string;
+      fontPairing?: GlobalThemeSettings['fontPairing'];
+      buttonLabel?: string;
+      buttonStyle?: GlobalThemeSettings['buyNow']['style'];
+      buttonWidth?: GlobalThemeSettings['buyNow']['width'];
+    }) {
+      return saveMutation((document) => {
+        const settings = document.globalSettings;
+        settings.accentColor = input.accentColor ?? settings.accentColor;
+        settings.fontPairing = input.fontPairing ?? settings.fontPairing;
+        settings.buyNow.label = input.buttonLabel ?? settings.buyNow.label;
+        settings.buyNow.style = input.buttonStyle ?? settings.buyNow.style;
+        settings.buyNow.width = input.buttonWidth ?? settings.buyNow.width;
+        return document;
+      });
     },
 
     async addStoreSection(input: {template: StoreTemplateName; type: StoreSectionType}) {
