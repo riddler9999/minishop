@@ -763,6 +763,34 @@ async function main() {
     evidence.task9_same_key_final_slot = { result: 'PASS', repeated_runs: 12 };
   }
 
+  // Base 10-argument RPC: independently racing same-key retries at the final
+  // quota slot must return one order, one stock decrement and one quota event.
+  // The existing Task 9 tests above cover the 12-argument quote-check wrapper.
+  for (let attempt = 1; attempt <= 12; attempt++) {
+    const seller = await createSeller(`baseline-base-retry-${attempt}`);
+    const shop = await createShop(seller.id, 'starter', `baseline-base-retry-${attempt}`);
+    await setEntitlement(shop.id, 'starter', 60, 59, 0);
+    const product = await createProduct(shop.id, `baseline-base-retry-${attempt}`, {stock: 4, price: 10000});
+    const key = randomUUID();
+    const args = orderArgs(shop.slug, product.id, key, '0900000140');
+    const clients = [apiClient(anonKey!, '198.51.100.141'), apiClient(anonKey!, '198.51.100.142')];
+    const results = await race(clients.map(client => () => callOrder(client, args)));
+    assert.equal(countFulfilled(results), 2, settledResultsText(results));
+    const fulfilled = results.filter((r): r is PromiseFulfilledResult<Record<string, unknown>> => r.status === 'fulfilled');
+    assert.equal(fulfilled[0].value.order_no, fulfilled[1].value.order_no);
+    const orders = ok(await service.from('orders').select('id').eq('shop_id', shop.id).eq('idempotency_key', key), 'base same-key orders');
+    assert.equal(orders.length, 1);
+    const ent = ok(await service.from('shop_entitlements').select('monthly_used').eq('shop_id', shop.id).single(), 'base same-key entitlement');
+    assert.equal(ent.monthly_used, 60);
+    const stock = ok(await service.from('products').select('stock').eq('id', product.id).single(), 'base same-key stock');
+    assert.equal(stock.stock, 3);
+    const ledger = ok(await service.from('entitlement_ledger').select('id').eq('order_id', orders[0].id).eq('event_type', 'consume_order'), 'base same-key ledger');
+    assert.equal(ledger.length, 1);
+    const conflict = await clients[0].rpc('place_order', {...args, p_customer_phone: '0900000149'});
+    assert.match(errorText(conflict.error), /idempotency_key_conflict/);
+  }
+  evidence.baseline_base_same_key_final_slot = {result: 'PASS', repeated_runs: 12};
+
   // Task 9: different keys competing for the final slot must not exceed quota.
   {
     const seller = await createSeller('task9-different-key-final-slot');
