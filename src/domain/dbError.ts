@@ -92,7 +92,12 @@ export type DbErrorCode =
   // MCP distributed rate-limit guard (0037)
   | 'mcp_auth_required'
   | 'invalid_mcp_action'
-  | 'mcp_rate_limit_exceeded';
+  | 'mcp_rate_limit_exceeded'
+  | 'minishop_application_review_required'
+  | 'minishop_mcp_conflict'
+  | 'minishop_mcp_not_found'
+  | 'minishop_mcp_invalid_photo'
+  | 'minishop_mcp_photo_limit';
 
 // Burmese, user-facing. Keep these buyer/seller-readable, not diagnostic.
 export const DB_ERROR_MESSAGES: Record<DbErrorCode, string> = {
@@ -177,6 +182,11 @@ export const DB_ERROR_MESSAGES: Record<DbErrorCode, string> = {
   inventory_adjustment_would_go_negative: 'Stock ကို သုညအောက် မလျှော့နိုင်ပါ။',
   mcp_auth_required: 'MCP အသုံးပြုရန် အကောင့်ဝင်ရောက်မှု လိုအပ်ပါသည်။',
   invalid_mcp_action: 'MCP လုပ်ဆောင်ချက် မမှန်ပါ။',
+  minishop_application_review_required: 'ဆိုင်ဖွင့်ရန် လျှောက်လွှာ အခြေအနေကို အရင်စစ်ပေးပါ။',
+  minishop_mcp_conflict: 'အချက်အလက် ပြောင်းလဲထားပါတယ်။ နောက်ဆုံး အခြေအနေကို ကြည့်ပြီး ပြန်လုပ်ပါ။',
+  minishop_mcp_not_found: 'တောင်းဆိုထားတဲ့ အချက်အလက်ကို ရှာမတွေ့ပါ။',
+  minishop_mcp_invalid_photo: 'ပစ္စည်းပုံဖိုင် မမှန်ပါ။',
+  minishop_mcp_photo_limit: 'ဒီပစ္စည်းအတွက် ပုံတင်နိုင်တဲ့ အရေအတွက် ပြည့်နေပါတယ်။',
   mcp_rate_limit_exceeded: 'MCP တောင်းဆိုမှုများလွန်းနေပါတယ်။ ခဏနားပြီး ပြန်ကြိုးစားပါ။',
 };
 

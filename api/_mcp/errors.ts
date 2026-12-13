@@ -13,6 +13,7 @@ export type McpErrorCode =
   | 'INVALID_ARGUMENTS'
   | 'RESOURCE_NOT_FOUND'
   | 'RATE_LIMITED'
+  | 'WRITE_CONFLICT'
   | 'INTERNAL_ERROR';
 
 export class McpError extends Error {

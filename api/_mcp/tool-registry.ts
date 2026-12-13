@@ -6,7 +6,7 @@ import {McpError} from './errors.js';
 const template=z.enum(['home','collection','product']);
 const pageSize=z.number().int().min(1).max(100).optional();
 const empty=z.object({}).strict();
-const argsSchemas={
+export const SELLER_TOOL_SCHEMAS={
   get_store_design:empty,
   update_store_theme:z.object({themeId:z.enum(Object.keys(THEME_PRESETS) as [string,...string[]])}).strict(),
   add_store_section:z.object({template,type:z.string().min(1)}).strict(),
@@ -28,7 +28,7 @@ const argsSchemas={
 } satisfies Record<McpToolName,z.ZodType>;
 
 export function parseToolArguments(name:McpToolName,input:unknown):Record<string,unknown>{
-  const result=argsSchemas[name].safeParse(input);
+  const result=SELLER_TOOL_SCHEMAS[name].safeParse(input);
   if(!result.success) throw new McpError('INVALID_ARGUMENTS',400,'Invalid MCP tool arguments.');
   return result.data as Record<string,unknown>;
 }

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "minishop",
+  "version": "0.1.0",
+  "description": "Set up and operate your MiniShop storefront. Create product listings, manage orders, customize your store and check current entitlements."
+}

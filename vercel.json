@@ -7,6 +7,8 @@
   "outputDirectory": "dist",
   "framework": null,
   "rewrites": [
+    {"source": "/.well-known/oauth-protected-resource/api/chatgpt", "destination": "/api/chatgpt?metadata=1"},
+    {"source": "/.well-known/oauth-protected-resource", "destination": "/api/chatgpt?metadata=1"},
     {"source": "/api/storefront/product-images/:path*", "destination": "/api/storefront?mediaBucket=product-images&mediaPath=:path*"},
     {"source": "/api/storefront/shop-logos/:path*", "destination": "/api/storefront?mediaBucket=shop-logos&mediaPath=:path*"},
     {"source": "/((?!api/|assets/).*)", "destination": "/index.html"}

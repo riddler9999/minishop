@@ -46,7 +46,7 @@ export interface SellerContext {
 export interface AuditEntry {
   actorUserId: string;
   shopId: string;
-  mcpTool: McpToolName;
+  mcpTool: McpToolName | 'update_store_style';
   action: string;
   beforeRevision: number | null;
   afterRevision: number | null;

@@ -856,3 +856,7 @@ changes to the landing preview never save or publish seller data. Product-route
 lazy loading and deferred product fonts reduce initial landing dependencies while
 preserving the auth and tenant cart boundaries. Responsive WebP derivatives are
 local landing assets; original demo assets remain intact.
+
+### D66 — MiniShop ChatGPT seller workspace
+
+The ChatGPT endpoint reuses the MiniShop seller identity and database, existing store design lifecycle, product caps and order notifications. The seller can set up a shop, draft and publish products with photos, update eligible order statuses, customize the storefront, and inspect current entitlements. Paid subscription changes use the website. See the setup and release instructions in docs/minishop-chatgpt.md.
