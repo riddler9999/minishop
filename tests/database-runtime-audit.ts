@@ -725,6 +725,92 @@ async function main() {
     evidence.transaction_rollback = 'PASS';
   }
 
+  // I0 normalized variants: both RPC overloads must enforce tenant identity,
+  // variant price/stock, and a single successful purchase of the final unit.
+  // All fixtures use fresh local-only shops, independent of previous quota tests.
+  for (const overload of ['base', 'quote'] as const) {
+    const seller = await createSeller(`baseline-variants-${overload}`);
+    const shop = await createShop(seller.id, 'starter', `baseline-variants-${overload}`);
+    await setEntitlement(shop.id, 'starter', 60);
+    const foreignSeller = await createSeller(`baseline-foreign-${overload}`);
+    const foreignShop = await createShop(foreignSeller.id, 'starter', `baseline-foreign-${overload}`);
+    const product = await createProduct(shop.id, `baseline-variants-${overload}`, {stock: 0, price: 15000, is_promotion: false});
+    const foreignProduct = await createProduct(foreignShop.id, `baseline-foreign-${overload}`, {stock: 0});
+    const seeded = ok(await service.from('product_variants').insert([
+      {shop_id: shop.id, product_id: product.id, name: 'Final variant', sku: `FINAL-${randomUUID()}`, price: 17000, stock: 1, status: 'active'},
+      {shop_id: shop.id, product_id: product.id, name: 'Other variant', sku: `OTHER-${randomUUID()}`, price: 18000, stock: 5, status: 'active'},
+      {shop_id: shop.id, product_id: product.id, name: 'Hidden variant', sku: `HIDDEN-${randomUUID()}`, stock: 9, status: 'hidden'},
+      {shop_id: foreignShop.id, product_id: foreignProduct.id, name: 'Foreign variant', sku: `FOREIGN-${randomUUID()}`, stock: 2, status: 'active'},
+    ]).select('id,shop_id,product_id,name,sku,stock,status'), 'I0 seed variants');
+    const final = seeded.find(v => v.product_id === product.id && v.stock === 1)!;
+    const other = seeded.find(v => v.product_id === product.id && v.stock === 5)!;
+    const hidden = seeded.find(v => v.product_id === product.id && v.status === 'hidden')!;
+    const foreign = seeded.find(v => v.product_id === foreignProduct.id)!;
+    assert.ok(final && other && hidden && foreign);
+    const ownerRows = ok(await seller.client.from('product_variants').select('id,shop_id').in('id', seeded.map(v => v.id)), 'I0 owner variant rows');
+    assert.deepEqual(ownerRows.map(v => v.id).sort(), [final.id, other.id, hidden.id].sort());
+    await expectBlocked(foreignSeller.client.from('product_variants').select('id').eq('id', final.id), 'I0 cross-tenant variant read');
+    const buyer = apiClient(anonKey!, '198.51.100.210');
+    await expectBlocked(buyer.from('product_variants').select('id').eq('product_id', product.id), 'I0 anonymous base variant read');
+    const publicRows = ok(await buyer.from('buyer_public_product_variants').select('id').eq('shop_id', shop.id).eq('product_id', product.id), 'I0 buyer-safe projection');
+    assert.deepEqual(publicRows.map(v => v.id).sort(), [final.id, other.id].sort());
+    const initialStock = ok(await service.from('products').select('stock').eq('id', product.id).single(), 'I0 initial active stock');
+    assert.equal(initialStock.stock, 6);
+    const quoteArgs = {p_shop_slug: shop.slug, p_region: 'Yangon', p_township: 'Runtime'};
+    const missing = await buyer.rpc('quote_order', {...quoteArgs, p_items: [{product_id: product.id, qty: 1}]});
+    assert.match(errorText(missing.error), /variant_required/);
+    const foreignQuote = await buyer.rpc('quote_order', {...quoteArgs, p_items: [{product_id: product.id, variant_id: foreign.id, qty: 1}]});
+    assert.match(errorText(foreignQuote.error), /variant_unavailable/);
+    const items = [{product_id: product.id, variant_id: final.id, qty: 1}];
+    const quote = ok(await buyer.rpc('quote_order', {...quoteArgs, p_items: items}), 'I0 authoritative variant quote') as Record<string, number>;
+    assert.equal(Number(quote.item_total), 17000);
+    const clients = [apiClient(anonKey!, '198.51.100.211'), apiClient(anonKey!, '198.51.100.212')];
+    const results = await race(clients.map((client, i) => async () => {
+      const args = {...orderArgs(shop.slug, product.id, randomUUID(), `090000021${i}`), p_items: items};
+      const accepted = overload === 'quote' ? {p_expected_item_total: quote.item_total, p_expected_delivery_fee: quote.delivery_fee} : {};
+      const placed = await client.rpc('place_order', {...args, ...accepted});
+      if (placed.error) throw new Error(errorText(placed.error));
+      return placed.data as Record<string, unknown>;
+    }));
+    assert.equal(countFulfilled(results), 1, settledResultsText(results));
+    assert.equal(countRejected(results), 1, settledResultsText(results));
+    const stocks = ok(await service.from('product_variants').select('id,stock').in('id', [final.id, other.id, hidden.id]), 'I0 stocks after race');
+    assert.equal(stocks.find(v => v.id === final.id)?.stock, 0);
+    assert.equal(stocks.find(v => v.id === other.id)?.stock, 5);
+    assert.equal(stocks.find(v => v.id === hidden.id)?.stock, 9);
+    const parentStock = ok(await service.from('products').select('stock').eq('id', product.id).single(), 'I0 parent stock after race');
+    assert.equal(parentStock.stock, 5);
+    const ent = ok(await service.from('shop_entitlements').select('monthly_used').eq('shop_id', shop.id).single(), 'I0 variant order entitlement');
+    assert.equal(ent.monthly_used, 1);
+    const lines = ok(await service.from('order_items').select('order_id,variant_id,variant_name,variant_sku,unit_price,qty').eq('variant_id', final.id), 'I0 purchased variant snapshot');
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].variant_name, final.name);
+    assert.equal(lines[0].variant_sku, final.sku);
+    assert.equal(Number(lines[0].unit_price), 17000);
+    assert.equal(lines[0].qty, 1);
+    const ledger = ok(await service.from('entitlement_ledger').select('id').eq('order_id', lines[0].order_id).eq('event_type', 'consume_order'), 'I0 variant consumption ledger');
+    assert.equal(ledger.length, 1);
+    const invalid = await seller.client.rpc('save_product_with_variants', {
+      p_product_id: product.id, p_product: {price: 16000}, p_variants: [{name: '', stock: 1}],
+    });
+    assert.match(errorText(invalid.error), /invalid_variant/);
+    const afterInvalid = ok(await service.from('products').select('price,stock').eq('id', product.id).single(), 'I0 failed replacement rollback');
+    assert.equal(Number(afterInvalid.price), 15000);
+    assert.equal(afterInvalid.stock, 5);
+    const replaced = ok(await seller.client.rpc('replace_product_variants', {
+      p_product_id: product.id,
+      p_variants: [{id: other.id, sku: other.sku, name: 'Other updated', price: 18000, stock: 5, status: 'active'}],
+    }), 'I0 catalog replacement after purchase');
+    assert.equal(replaced.length, 1);
+    const snapshot = ok(await service.from('order_items').select('variant_id,variant_name,variant_sku').eq('order_id', lines[0].order_id).single(), 'I0 immutable order snapshot');
+    assert.deepEqual(snapshot, {variant_id: final.id, variant_name: final.name, variant_sku: final.sku});
+    const order = ok(await service.from('orders').select('order_no,customer_phone').eq('id', lines[0].order_id).single(), 'I0 order lookup fixture');
+    const lookup = ok(await service.rpc('lookup_order', {p_shop_slug: shop.slug, p_order_no: order.order_no, p_phone: order.customer_phone}), 'I0 buyer variant lookup') as Record<string, any>;
+    assert.equal(lookup.items[0].variantId, final.id);
+    assert.equal(lookup.items[0].variantName, final.name);
+  }
+  evidence.baseline_variant_both_overloads = 'PASS';
+
   // Task 9: final quota slot with the same key must resolve to one stable order.
   // Repeating the concurrent request exercises the lock-order regression rather
   // than treating a single green race as proof that the path is safe.
@@ -760,6 +846,16 @@ async function main() {
     assert.equal(ent.monthly_used, 60);
     const rows = ok(await service.from('orders').select('id').eq('shop_id', shop.id).eq('idempotency_key', key), 'task9 same-key orders');
     assert.equal(rows.length, 1);
+    const stock = ok(await service.from('products').select('stock').eq('id', product.id).single(), 'quote-wrapper same-key stock');
+    assert.equal(stock.stock, 3);
+    const ledger = ok(await service.from('entitlement_ledger').select('id').eq('order_id', rows[0].id).eq('event_type', 'consume_order'), 'quote-wrapper same-key ledger');
+    assert.equal(ledger.length, 1);
+    const conflict = await clients[0].rpc('place_order', {
+      ...orderArgs(shop.slug, product.id, key, '0900000139'),
+      p_expected_item_total: totals.item_total,
+      p_expected_delivery_fee: totals.delivery_fee,
+    });
+    assert.match(errorText(conflict.error), /idempotency_key_conflict/);
     evidence.task9_same_key_final_slot = { result: 'PASS', repeated_runs: 12 };
   }
 
