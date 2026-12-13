@@ -99,6 +99,18 @@ export default function Layout({children, drawerFooterAction}: {children: React.
     };
   }, [menuOpen]);
 
+  const [freeformShop, setFreeformShop] = useState<string|null>(null);
+  useEffect(()=>{
+    let alive=true;
+    const slug=shop?.slug;
+    if (slug) void api.loadPublishedStoreDesign().then(d=>{if(alive)setFreeformShop(d.freeform?slug:null);}).catch(()=>{if(alive)setFreeformShop(null);});
+    return ()=>{alive=false;};
+  },[shop?.slug]);
+  const freeformBase=shop?'/s/'+shop.slug:'';
+  if (!isDemo && freeformShop===shop?.slug && (pathname===freeformBase||pathname===freeformBase+'/'||pathname===freeformBase+'/products'||pathname.startsWith(freeformBase+'/products/'))) {
+    return <main className="min-h-screen bg-white text-black overflow-x-clip">{children}<nav aria-label="ဆိုင်လင့်ခ်များ" className="flex flex-wrap gap-4 border-t p-4 text-sm"><ShopLink to="/">ပင်မ</ShopLink><ShopLink to="/products">ပစ္စည်းများ</ShopLink><ShopLink to="/cart">ဈေးခြင်း ({count})</ShopLink><ShopLink to="/orders">အော်ဒါရှာရန်</ShopLink><ShopLink to="/privacy-policy">Privacy Policy</ShopLink><ShopLink to="/terms-of-service">Terms of Service</ShopLink></nav></main>;
+  }
+
   const active = (target: string) => target === '/' ? pathname.endsWith('/') : pathname.includes(target);
 
   return (

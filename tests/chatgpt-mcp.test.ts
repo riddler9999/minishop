@@ -38,7 +38,11 @@ test('MCP SDK supports discovery, tool listing, the seller widget and OAuth chal
   await client.connect(new StreamableHTTPClientTransport(new URL(origin + '/api/chatgpt')));
   try {
     const {tools} = await client.listTools();
-    assert.equal(tools.length,21);
+    assert.equal(tools.length,18);
+    for(const name of ['get_design_context','generate_store_design','edit_store_design','preview_store_design','publish_store_design','rollback_store_design']) assert(tools.some(tool=>tool.name===name));
+    assert(!tools.some(tool=>tool.name==='update_store_theme'||tool.name==='add_store_section'));
+    const preview=await client.readResource({uri:'ui://minishop/freeform-preview.html'});
+    assert.match(String(preview.contents[0]?.text),/tools\/call/);
     assert(tools.some((tool) => tool.name === 'update_order_status' && tool.annotations?.destructiveHint));
     assert(tools.every((tool) => (tool._meta?.securitySchemes as {type:string}[])[0]?.type === 'oauth2'));
     assert(!tools.some((tool) => /purchase|upgrade|checkout|pay_subscription/.test(tool.name)));

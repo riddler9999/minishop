@@ -256,3 +256,7 @@ not the authenticated Store Builder or a publishing endpoint.
 route-scoped cart providers remain above the Suspense boundary. Product font
 stylesheets load on the first non-landing route; `/` uses system fonts and makes
 no external font request. Signup destinations still come from `signupHref`.
+
+## Freeform ChatGPT storefront (D67)
+
+The `freeform` field on the existing Store Design document is an independent validated nested element tree, not a theme or section preset. `src/domain/storeDesign/freeform.ts` is the pure shared compiler for live storefront and ChatGPT preview. Never execute AI-authored JavaScript or accept raw HTML/CSS. All catalog bindings and commerce interactions come from trusted MiniShop state. `api/_mcp/freeform-design.ts` uses the existing seller-scoped revision RPCs. Legacy designs remain readable; the ChatGPT seller endpoint no longer advertises legacy theme/section tools.

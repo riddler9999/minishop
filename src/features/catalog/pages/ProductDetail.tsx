@@ -104,6 +104,28 @@ export default function ProductDetail() {
 
   const visual = getThemeVisual(theme);
 
+  if (!isDemo && storeDesign?.freeform) {
+    const purchasable = inStock && qty <= currentStock && (!product.variants?.length || !!selectedVariant);
+    return <ResolvedStorefrontRenderer document={storeDesign} template="product"
+      product={{...product,price,promoPrice:null,isPromotion:false,stock:currentStock}} products={related} loadSectionProducts={loadSectionProducts}
+      renderRequiredCommerce={()=>(
+        <div className="space-y-3 border p-4">
+          <p className="font-semibold">{product.name} — {ks(price)}</p>
+          {!!product.variants?.length && <label className="block">အမျိုးအစား
+            <select className="block w-full border p-2" value={selectedVariant?.id??''} onChange={event=>{setSelectedVariant(product.variants?.find(v=>v.id===event.target.value)??null);setQty(1);}}>
+              {product.variants.map(v=><option key={v.id} value={v.id}>{v.name} — {ks(resolveVariantPrice(product,v).effectivePrice)}</option>)}
+            </select>
+          </label>}
+          <label className="block">အရေအတွက် <input type="number" min={1} max={Math.max(1,currentStock)} value={qty} onChange={event=>setQty(Math.max(1,Math.min(Math.max(currentStock,1),Math.floor(Number(event.target.value)||1))))} className="ml-2 w-20 border p-2"/></label>
+          <p>{inStock ? 'လက်ကျန် '+currentStock : 'ပစ္စည်းကုန်နေပါသည်'}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={!purchasable} onClick={doAdd} className="min-h-12 flex-1 border px-3 disabled:opacity-50">{added?'ထည့်ပြီးပါပြီ':'ဈေးခြင်းထဲထည့်ရန်'}</button>
+            <button type="button" disabled={!purchasable} onClick={buyNow} className="min-h-12 flex-1 border px-3 disabled:opacity-50">ဝယ်ယူရန်</button>
+          </div>
+        </div>
+      )}/>;
+  }
+
   if (!isDemo && storeDesign) {
     return (
       <div className="mx-auto max-w-[1320px] px-4 pb-14 pt-6 sm:px-8 sm:pt-10">

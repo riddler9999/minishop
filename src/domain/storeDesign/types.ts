@@ -1,3 +1,4 @@
+import type {FreeformDesign} from './freeform.js';
 import type {FontPairingId} from '../fontPairing.ts';
 import type {ThemePresetId} from '../theme.ts';
 
@@ -75,6 +76,8 @@ export interface StoreTemplate {
 
 export interface StoreDesignDocument {
   schemaVersion: typeof STORE_DESIGN_SCHEMA_VERSION;
+  /** Independent creative document; legacy v1 envelope is retained for existing shops. */
+  freeform?: FreeformDesign;
   themeId: ThemePresetId;
   globalSettings: GlobalThemeSettings;
   templates: Record<StoreTemplateName, StoreTemplate>;

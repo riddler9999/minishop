@@ -1,3 +1,4 @@
+import {readFreeform, validateFreeform} from './freeform.js';
 import {DEFAULT_THEME, THEME_PRESETS, normalizeTheme, resolveThemePresetId, type ThemePresetId} from '../theme.js';
 import {defaultSectionSettings, getSectionDefinition, isStoreSectionType, supportsTemplate} from './registry.js';
 import {MAX_PRODUCT_SOURCE_PRODUCTS} from './productSource.js';
@@ -226,11 +227,16 @@ export function normalizeStoreDesign(input: unknown): StoreDesignDocument {
       .map((section, index) => normalizeSection(section, templateName, index))
       .filter((section): section is StoreSection => section !== null);
   }
+  const freeform = readFreeform(raw.freeform);
+  if (freeform) normalized.freeform = freeform;
   return normalized;
 }
 
 export function validatePublishableStoreDesign(document: StoreDesignDocument): PublishValidationResult {
   const errors: PublishValidationError[] = [];
+  if (document.freeform !== undefined) {
+    try { validateFreeform(document.freeform); } catch { errors.push({code:'invalid_schema',path:'freeform',message:'Invalid freeform design.'}); }
+  }
   if (document.schemaVersion !== STORE_DESIGN_SCHEMA_VERSION) {
     errors.push({code: 'invalid_schema', path: 'schemaVersion', message: 'Unsupported Store Design schema version.'});
   }

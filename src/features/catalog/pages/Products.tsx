@@ -190,6 +190,19 @@ export default function Products() {
     );
   }
 
+  if (storeDesign?.freeform) {
+    return <div>
+      <form className="flex gap-2 p-4" onSubmit={event=>{event.preventDefault();const form=new FormData(event.currentTarget);update({q:String(form.get('q')||'')});}}>
+        <input key={q} name="q" defaultValue={q} aria-label="ပစ္စည်းရှာရန်" placeholder="ပစ္စည်းရှာရန်" className="min-w-0 flex-1 border p-2"/>
+        <button className="border px-4" type="submit">ရှာရန်</button>
+      </form>
+      {err && <p role="alert">{err}</p>}
+      <ResolvedStorefrontRenderer document={storeDesign} template="collection" products={products} categories={categories} loadSectionProducts={loadSectionProducts}/>
+      {!loading && !products.length && !err && <p className="p-6 text-center">ပစ္စည်း မတွေ့ပါ။</p>}
+      {products.length < total && <LoadMore loading={loading} onClick={()=>fetchPage(products.length,false)} className="border px-6 py-3"/>}
+    </div>;
+  }
+
   return (
     <div className={ui.page}>
       <div className={ui.shell}>

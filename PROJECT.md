@@ -860,3 +860,7 @@ local landing assets; original demo assets remain intact.
 ### D66 — MiniShop ChatGPT seller workspace
 
 The ChatGPT endpoint reuses the MiniShop seller identity and database, existing store design lifecycle, product caps and order notifications. The seller can set up a shop, draft and publish products with photos, update eligible order statuses, customize the storefront, and inspect current entitlements. Paid subscription changes use the website. See the setup and release instructions in docs/minishop-chatgpt.md.
+
+### D67 — AI-native freeform storefront authoring (2026-12-13)
+
+Issue #196 replaces preset and section authoring in the ChatGPT seller endpoint with generic nested element trees, responsive scoped CSS, live catalog bindings and a trusted commerce slot. `freeform.version` is independent of the legacy v1 database envelope, preserving owner-scoped draft/publish/rollback RPCs and existing shops. The ChatGPT preview and public React renderer compile the same validated tree. Legacy storefront and web editor remain for backward compatibility. No production migration or deployment is authorized by this change. Hosted integration, browser verification, variant/checkout parity and legacy editor compatibility require acceptance before release. CI is not run per owner instruction.
