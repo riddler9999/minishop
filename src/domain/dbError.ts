@@ -98,6 +98,8 @@ export type DbErrorCode =
   | 'minishop_mcp_not_found'
   | 'minishop_mcp_invalid_photo'
   | 'minishop_mcp_photo_limit'
+  | 'product_revision_conflict'
+  | 'variant_stock_managed'
   | 'variant_identity_immutable'
   | 'invalid_product'
   | 'invalid_product_images'
@@ -110,6 +112,8 @@ export type DbErrorCode =
 
 // Burmese, user-facing. Keep these buyer/seller-readable, not diagnostic.
 export const DB_ERROR_MESSAGES: Record<DbErrorCode, string> = {
+  product_revision_conflict: 'ပစ္စည်းအချက်အလက် ပြောင်းလဲထားပါတယ်။ နောက်ဆုံးအချက်အလက်ကို ပြန်ဖွင့်ပြီး ပြင်ပါ။',
+  variant_stock_managed: 'Variant ရှိသော ပစ္စည်း၏ Stock ကို Variant အလိုက် ပြင်ဆင်ပါ။',
   variant_identity_immutable: 'ပစ္စည်းအမျိုးအစားရဲ့ မူလချိတ်ဆက်မှုကို ပြောင်း၍မရပါ။',
   invalid_product: 'ပစ္စည်းအချက်အလက် မမှန်ပါ။ ပြန်စစ်ပါ။',
   invalid_product_images: 'ပစ္စည်းပုံများ မမှန်ပါ။ ပြန်ရွေးပေးပါ။',

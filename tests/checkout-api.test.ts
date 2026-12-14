@@ -76,14 +76,13 @@ describe('checkout API regression contract', () => {
     assert.equal(normalizeCheckoutInput(validBody({idempotencyKey: undefined})), null);
   });
 
-  it('caps the API cart at the same 25-item limit enforced by place_order', () => {
+  it('rejects carts exceeding the 25-item limit enforced by place_order', () => {
     const items = Array.from({length: 40}, (_, i) => ({
       productId: `11111111-1111-4111-8111-${String(i).padStart(12, '0')}`,
       qty: 1,
     }));
     const input = normalizeCheckoutInput(validBody({items}));
-    assert.ok(input);
-    assert.equal(input.items.length, 25);
+    assert.equal(input, null);
   });
 
   it('rejects incomplete checkout payloads before database execution', async () => {

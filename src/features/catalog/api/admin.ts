@@ -81,7 +81,8 @@ export const catalogAdminApi = {
 
   async updateProduct(id: string, patch: ProductPatch): Promise<{product: Product}> {
     const sb = requireSupabase();
-    const dbPatch: TablesUpdate<'products'> = {};
+    if (!patch.expectedUpdatedAt) throw new Error(mapDbError('product_revision_conflict'));
+    const dbPatch: TablesUpdate<'products'> & {expected_updated_at: string} = {expected_updated_at: patch.expectedUpdatedAt};
     if (patch.name !== undefined) dbPatch.name = patch.name;
     if (patch.itemCode !== undefined) dbPatch.item_code = patch.itemCode;
     if (patch.category !== undefined) dbPatch.category = patch.category;

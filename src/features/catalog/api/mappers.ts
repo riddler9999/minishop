@@ -5,7 +5,7 @@ export type ProductRow = {
   id: string; item_code: string | null; name: string; category: string | null;
   color: string | null; size: string | null; price: number; promo_price: number | null;
   is_promotion: boolean; stock: number; status: string; images: string[];
-  description: string; arrival_date: string | null; created_at: string;
+  description: string; arrival_date: string | null; created_at: string; updated_at?: string;
   variants?: ProductVariant[];
 };
 
@@ -29,7 +29,7 @@ export function mapProduct(row: ProductRow): Product {
     color: row.color, size: row.size, price: row.price, promoPrice: row.promo_price,
     isPromotion: row.is_promotion, stock: calculatedStock, inStock: calculatedStock > 0,
     status: row.status, images, image: images[0] ?? null, description: row.description ?? '',
-    arrivalDate: row.arrival_date, createdAt: row.created_at,
+    arrivalDate: row.arrival_date, createdAt: row.created_at, updatedAt: row.updated_at,
     variants: finalVariants,
   };
 }

@@ -29,3 +29,34 @@ test('synthetic cart identifier is not a product identifier', () => {
 test('missing retry key is rejected before RPC', () => {
   assert.equal(normalizeCheckoutInput({...request, items: [{product_id: productId, qty: 1}], idempotencyKey: undefined}), null);
 });
+
+test('rejects oversized carts without truncating valid lines', () => {
+  const items = Array.from({length: 26}, () => line);
+  assert.equal(normalizeCheckoutQuoteInput({slug: 'test-shop', ...location, items}), null);
+  assert.equal(normalizeCheckoutInput({...request, items}), null);
+});
+test('rejects invalid quantities without rounding or clamping', () => {
+  for (const qty of [0, 101, 1.5, true, '1e1', '1.5', null]) {
+    const items = [{...line, qty}];
+    assert.equal(normalizeCheckoutQuoteInput({slug: 'test-shop', ...location, items}), null);
+    assert.equal(normalizeCheckoutInput({...request, items}), null);
+  }
+});
+test('rejects malformed variant identity rather than treating it as no variant', () => {
+  for (const variantId of ['', 'invalid', true, 5, [line.variantId]]) {
+    const items = [{...line, variantId}];
+    assert.equal(normalizeCheckoutQuoteInput({slug: 'test-shop', ...location, items}), null);
+    assert.equal(normalizeCheckoutInput({...request, items}), null);
+  }
+});
+test('requires explicit nonnegative safe integer quote totals', () => {
+  for (const value of [null, undefined, false, '0', -1, 1.1, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.equal(normalizeCheckoutInput({...request, items: [line], expectedItemTotal: value}), null);
+    assert.equal(normalizeCheckoutInput({...request, items: [line], expectedDeliveryFee: value}), null);
+  }
+});
+test('accepts exact limits and integer digit quantities', () => {
+  const items = Array.from({length: 25}, () => ({...line, qty: '100'}));
+  assert.equal(normalizeCheckoutInput({...request, items, expectedDeliveryFee: 0})?.items.length, 25);
+  assert.equal(normalizeCheckoutQuoteInput({slug: 'test-shop', ...location, items})?.items[0].qty, 100);
+});

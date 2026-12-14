@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {Check, Eye, EyeOff, Layers, Plus, Trash2, Upload, X} from 'lucide-react';
 import {PRODUCT_IMAGES_BUCKET} from '@/core/storage/buckets';
 import {adminApi} from '@/data/dataSource';
-import type {Product, ProductCreateInput, ProductPatch, ProductVariant} from '@/domain/product';
+import {getProductInventoryPatch, type Product, type ProductCreateInput, type ProductPatch, type ProductVariant} from '@/domain/product';
 import {deriveStoragePath, prepareImageForUpload, validateImageFile} from '@/core/storage/imageUpload';
 import {cx} from '@/shared/lib/format';
 import {usePlan} from '@/features/billing/plan';
@@ -27,6 +27,7 @@ export default function AdminProductEditor({
 }) {
   const {features} = usePlan();
   const isEdit = mode === 'edit';
+  const originalProduct = useRef(product).current;
   const [name, setName] = useState(product?.name ?? '');
   const [itemCode, setItemCode] = useState(product?.itemCode ?? '');
   const [category, setCategory] = useState(product?.category ?? '');
@@ -76,7 +77,7 @@ export default function AdminProductEditor({
   const save = async () => {
     const priceN = Number(price);
     const stockN = hasVariants && variants.length > 0
-      ? variants.reduce((sum, v) => sum + Math.max(0, Number(v.stock) || 0), 0)
+      ? variants.reduce((sum, v) => sum + (v.status === 'hidden' ? 0 : Math.max(0, Number(v.stock) || 0)), 0)
       : Number(stock);
     const promoN = promoPrice.trim() === '' ? null : Number(promoPrice);
     if (!name.trim()) return setErr('Product name is required.');
@@ -117,8 +118,13 @@ export default function AdminProductEditor({
 
       let saved: Product;
       if (isEdit && product) {
-        const patch: ProductPatch = {...common, itemCode: itemCode.trim()};
-        saved = (await adminApi.updateProduct(product.id, patch)).product;
+        if (!originalProduct) throw new Error('Product must be reopened before editing.');
+        const {stock: _stock, variants: _variants, ...metadata} = common;
+        const patch: ProductPatch = {
+          ...metadata, itemCode: itemCode.trim(), expectedUpdatedAt: originalProduct.updatedAt,
+          ...getProductInventoryPatch(originalProduct, {hasVariants, variants, stock: stockN}),
+        };
+        saved = (await adminApi.updateProduct(originalProduct.id, patch)).product;
       } else {
         const input: ProductCreateInput = {...common, itemCode: itemCode.trim() || undefined};
         saved = (await adminApi.createProduct(input)).product;
@@ -418,7 +424,7 @@ export default function AdminProductEditor({
                 <input
                   inputMode="numeric"
                   disabled={hasVariants}
-                  value={hasVariants ? String(variants.reduce((sum, v) => sum + Math.max(0, Number(v.stock) || 0), 0)) : stock}
+                  value={hasVariants ? String(variants.reduce((sum, v) => sum + (v.status === 'hidden' ? 0 : Math.max(0, Number(v.stock) || 0)), 0)) : stock}
                   onChange={(e) => setStock(e.target.value)}
                   placeholder="0"
                   className={cx(field, hasVariants && 'bg-[#F4F7F5] cursor-not-allowed opacity-80')}

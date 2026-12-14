@@ -33,11 +33,13 @@ export interface Product {
   description: string;
   arrivalDate: string | null;
   createdAt: string | null;
+  updatedAt?: string;
   variants?: ProductVariant[];
 }
 
 /** Fields an admin may edit on a product. */
 export interface ProductPatch {
+  expectedUpdatedAt?: string;
   name?: string;
   itemCode?: string;
   category?: string | null;
@@ -75,9 +77,28 @@ export interface ProductCreateInput {
 /** Helper functions for variant calculations */
 export function getProductTotalStock(product: Product): number {
   if (product.variants && product.variants.length > 0) {
-    return product.variants.reduce((sum, v) => sum + Math.max(0, v.stock), 0);
+    return product.variants.reduce((sum, v) => sum + (v.status === 'hidden' ? 0 : Math.max(0, v.stock)), 0);
   }
   return product.stock;
+}
+
+/** Send only inventory fields intentionally changed by the seller. */
+export function getProductInventoryPatch(
+  original: Pick<Product, 'stock' | 'variants'>,
+  next: {hasVariants: boolean; variants: ProductVariant[]; stock: number},
+): Pick<ProductPatch, 'stock' | 'variants'> {
+  const before = original.variants ?? [];
+  if (!next.hasVariants) {
+    if (before.length) return {variants: [], stock: next.stock};
+    return original.stock === next.stock ? {} : {stock: next.stock};
+  }
+  const canonical = (variants: ProductVariant[]) => variants.map((v) => ({
+    id: v.id, name: v.name, sku: v.sku ?? null, color: v.color ?? null,
+    size: v.size ?? null, price: v.price ?? null, promoPrice: v.promoPrice ?? null,
+    stock: v.stock, status: v.status ?? 'active',
+  }));
+  return JSON.stringify(canonical(before)) === JSON.stringify(canonical(next.variants))
+    ? {} : {variants: next.variants};
 }
 
 export function getProductPriceRange(product: Product): {

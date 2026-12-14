@@ -32,27 +32,28 @@ const clean = (value: unknown, max = 200): string =>
   String(value ?? '').trim().slice(0, max);
 
 function normalizeUuid(value: unknown): string {
-  const candidate = clean(value, 100);
+  const candidate = typeof value === 'string' ? value.trim() : '';
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate) ? candidate : '';
 }
 
 function normalizeItems(value: unknown): CheckoutLineInput[] {
-  const rawItems = Array.isArray(value) ? value.slice(0, 25) : [];
-  const items = rawItems.map((item: any): CheckoutLineInput => {
-    const rawVariantId = item?.variantId ?? item?.variant_id ?? null;
-    return {
-      product_id: normalizeUuid(item?.productId ?? item?.product_id),
-      variant_id: rawVariantId == null || rawVariantId === '' ? null : normalizeUuid(rawVariantId),
-      qty: Math.min(Math.max(Math.floor(Number(item?.qty) || 0), 0), 100),
-    };
-  });
-  // Never silently remove an invalid line from the buyer's requested cart.
-  return items.every(item => item.product_id && item.qty > 0 && item.variant_id !== '') ? items : [];
+  if (!Array.isArray(value) || value.length === 0 || value.length > 25) return [];
+  const items: CheckoutLineInput[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+    const product_id = normalizeUuid(item.productId ?? item.product_id);
+    const rawVariantId = item.variantId ?? item.variant_id ?? null;
+    const variant_id = rawVariantId === null ? null : normalizeUuid(rawVariantId);
+    const qty = typeof item.qty === 'number' ? item.qty
+      : typeof item.qty === 'string' && /^[0-9]{1,3}$/.test(item.qty) ? Number(item.qty) : NaN;
+    if (!product_id || variant_id === '' || !Number.isInteger(qty) || qty < 1 || qty > 100) return [];
+    items.push({product_id, variant_id, qty});
+  }
+  return items;
 }
 
 function safeMoney(value: unknown): number | null {
-  const n = Number(value);
-  return Number.isSafeInteger(n) && n >= 0 ? n : null;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
 export function normalizeCheckoutQuoteInput(body: unknown): CheckoutQuoteInput | null {

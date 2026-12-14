@@ -813,6 +813,46 @@ async function main() {
   }
   evidence.baseline_variant_both_overloads = 'PASS';
 
+  // A seller editing an old stock snapshot must not undo a buyer purchase.
+  {
+    const seller = await createSeller('baseline-editor-revision');
+    const shop = await createShop(seller.id, 'starter', 'baseline-editor-revision');
+    await setEntitlement(shop.id, 'starter', 60);
+    const product = await createProduct(shop.id, 'baseline-editor-revision', {stock: 0});
+    const variant = ok(await service.from('product_variants').insert({
+      shop_id: shop.id, product_id: product.id, name: 'Editor variant', stock: 3, status: 'active',
+    }).select('id,name,stock').single(), 'seed editor variant');
+    const before = ok(await service.from('products').select('updated_at,stock').eq('id', product.id).single(), 'editor opening revision');
+    assert.equal(before.stock, 3);
+    await callOrder(apiClient(anonKey!, '198.51.100.218'), {
+      ...orderArgs(shop.slug, product.id, randomUUID(), '0900000218'),
+      p_items: [{product_id: product.id, variant_id: variant.id, qty: 1}],
+    });
+    const stale = await seller.client.rpc('save_product_with_variants', {
+      p_product_id: product.id, p_product: {name: 'Stale edit', expected_updated_at: before.updated_at},
+      p_variants: [variant],
+    });
+    const afterStale = ok(await service.from('products').select('name,updated_at,stock').eq('id', product.id).single(), 'after stale edit');
+    const direct = await seller.client.rpc('save_product_with_variants', {
+      p_product_id: product.id, p_product: {stock: 99}, p_variants: null,
+    });
+    const afterDirect = ok(await service.from('products').select('updated_at,stock').eq('id', product.id).single(), 'after parent-only stock write');
+    const converted = ok(await seller.client.rpc('save_product_with_variants', {
+      p_product_id: product.id, p_product: {stock: 7, expected_updated_at: afterDirect.updated_at}, p_variants: [],
+    }), 'convert variant product to simple stock') as Record<string, unknown>;
+    const final = ok(await service.from('products').select('stock').eq('id', product.id).single(), 'converted simple stock');
+    const remaining = ok(await service.from('product_variants').select('id').eq('product_id', product.id), 'remaining variants');
+    assert.match(errorText(stale.error), /product_revision_conflict/);
+    assert.equal(afterStale.name, product.name);
+    assert.equal(afterStale.stock, 2);
+    assert.match(errorText(direct.error), /variant_stock_managed/);
+    assert.equal(afterDirect.stock, 2);
+    assert.equal(Number(converted.stock), 7);
+    assert.equal(final.stock, 7);
+    assert.equal(remaining.length, 0);
+    evidence.baseline_variant_edit_revision_and_conversion = 'PASS';
+  }
+
   // Task 9: final quota slot with the same key must resolve to one stable order.
   // Repeating the concurrent request exercises the lock-order regression rather
   // than treating a single green race as proof that the path is safe.
