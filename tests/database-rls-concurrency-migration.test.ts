@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import ts from 'typescript';
 
 const sql = fs.readFileSync(
   'supabase/migrations/0023_database_rls_concurrency_reconciliation.sql',
@@ -77,9 +78,30 @@ test('superadmin credit-pack action requires payment identity plus idempotency k
 });
 
 test('maintained database types include pack transaction identity and Task 8 RPC signature', () => {
-  const source = fs.readFileSync('src/core/supabase/database.types.ts', 'utf8');
-  assert.match(source, /order_pack_purchases:[\s\S]*transaction_id: string \| null/);
-  assert.match(source, /admin_credit_order_pack:[\s\S]*p_idempotency_key: string; p_payment_identity: string; p_purchase_id: string/);
+  const source = ts.createSourceFile('database.types.ts', fs.readFileSync('src/core/supabase/database.types.ts', 'utf8'), ts.ScriptTarget.Latest, true);
+  const database = source.statements.find((node) => ts.isTypeAliasDeclaration(node) && node.name.text === 'Database');
+  assert.ok(database && ts.isTypeAliasDeclaration(database));
+  function property(type: ts.TypeNode, name: string) {
+    assert.ok(ts.isTypeLiteralNode(type), name);
+    const member = type.members.find((node) => ts.isPropertySignature(node) && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) && node.name.text === name);
+    assert.ok(member && ts.isPropertySignature(member) && member.type, name);
+    return member;
+  }
+  const schema = property(database.type, 'public').type!;
+  const purchase = property(property(schema, 'Tables').type!, 'order_pack_purchases').type!;
+  const identity = property(property(purchase, 'Row').type!, 'transaction_id');
+  assert.equal(identity.questionToken, undefined);
+  assert.ok(ts.isUnionTypeNode(identity.type!));
+  assert.deepEqual(identity.type.types.map((node) => node.getText(source)).sort(), ['null', 'string']);
+  const rpc = property(property(schema, 'Functions').type!, 'admin_credit_order_pack').type!;
+  const args = property(rpc, 'Args').type!;
+  assert.ok(ts.isTypeLiteralNode(args));
+  assert.equal(args.members.length, 3);
+  for (const name of ['p_idempotency_key', 'p_payment_identity', 'p_purchase_id']) {
+    const arg = property(args, name);
+    assert.equal(arg.questionToken, undefined, name);
+    assert.equal(arg.type!.kind, ts.SyntaxKind.StringKeyword, name);
+  }
 });
 
 

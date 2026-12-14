@@ -85,7 +85,7 @@ export const shopSettingsApi = {
   async updateShopTheme(theme: StorefrontTheme): Promise<{ok: true}> {
     const shopId = await resolveOwnShopId();
     const sb = requireSupabase();
-    const patch: TablesUpdate<'shops'> = {theme: normalizeTheme(theme) as unknown as Json};
+    const patch: TablesUpdate<'shops'> = {theme: normalizeTheme(theme) as unknown as NonNullable<Json>};
     const {data, error} = await sb.from('shops').update(patch).eq('id', shopId).select('id').maybeSingle();
     if (error || !data) {
       if (isThemeColumnMissing(error?.message)) throw new Error(THEME_UNAVAILABLE);

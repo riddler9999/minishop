@@ -631,14 +631,16 @@ async function main() {
     const key = randomUUID();
     const before = ok(await service.from('shop_entitlements').select('monthly_used').eq('shop_id', shopA.id).single(), 'idem before');
     const clients = [apiClient(anonKey!, '198.51.100.41'), apiClient(anonKey!, '198.51.100.42')];
-    const results = await race(clients.map((client, index) => () =>
-      callOrder(client, orderArgs(shopA.slug, raceProduct.id, key, `090000004${index}`)),
+    const results = await race(clients.map((client) => () =>
+      callOrder(client, orderArgs(shopA.slug, raceProduct.id, key, '0900000041')),
     ));
     assert.equal(countFulfilled(results), 2, settledResultsText(results));
     const orders = ok(await service.from('orders').select('id').eq('shop_id', shopA.id).eq('idempotency_key', key), 'idem orders');
     assert.equal(orders.length, 1);
     const after = ok(await service.from('shop_entitlements').select('monthly_used').eq('shop_id', shopA.id).single(), 'idem after');
     assert.equal(after.monthly_used, before.monthly_used + 1);
+    const conflict = await clients[0].rpc('place_order', orderArgs(shopA.slug, raceProduct.id, key, '0900000042'));
+    assert.match(errorText(conflict.error), /idempotency_key_conflict/);
     evidence.connections = { ...(evidence.connections as object), idempotency: 2 };
     evidence.order_idempotency_concurrency = 'PASS';
   }
@@ -829,7 +831,7 @@ async function main() {
     assert.equal(quote.error, null, errorText(quote.error));
     const totals = quote.data as Record<string, number>;
     const key = randomUUID();
-    const clients = [apiClient(anonKey!, '198.51.100.132'), apiClient(anonKey!, '198.51.100.133')];
+    const clients = [apiClient(anonKey!, `192.0.2.${attempt * 2}`), apiClient(anonKey!, `192.0.2.${attempt * 2 + 1}`)];
     const results = await race(clients.map((client) => async () => {
       const response = await client.rpc('place_order', {
         ...orderArgs(shop.slug, product.id, key, '0900000131'),
@@ -869,7 +871,7 @@ async function main() {
     const product = await createProduct(shop.id, `baseline-base-retry-${attempt}`, {stock: 4, price: 10000});
     const key = randomUUID();
     const args = orderArgs(shop.slug, product.id, key, '0900000140');
-    const clients = [apiClient(anonKey!, '198.51.100.141'), apiClient(anonKey!, '198.51.100.142')];
+    const clients = [apiClient(anonKey!, `203.0.113.${attempt * 2}`), apiClient(anonKey!, `203.0.113.${attempt * 2 + 1}`)];
     const results = await race(clients.map(client => () => callOrder(client, args)));
     assert.equal(countFulfilled(results), 2, settledResultsText(results));
     const fulfilled = results.filter((r): r is PromiseFulfilledResult<Record<string, unknown>> => r.status === 'fulfilled');
